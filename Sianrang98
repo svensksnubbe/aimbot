@@ -1,0 +1,62 @@
+-- by Sianrang98
+-- written by AI
+
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+local runService = game:GetService("RunService")
+
+local currentConnection
+
+local function getNearestPlayer()
+    local nearestPlayer = nil
+    local shortestDistance = math.huge -- Start with a large number
+
+    for _, v in pairs(game.Players:GetPlayers()) do
+        if v ~= player and v.Character and v.Character:FindFirstChild("Head") then
+            -- Check if the player is on a different team
+            if player.Team ~= v.Team then
+                local distance = (player.Character.HumanoidRootPart.Position - v.Character.HumanoidRootPart.Position).magnitude
+                if distance < shortestDistance then
+                    shortestDistance = distance
+                    nearestPlayer = v
+                end
+            end
+        end
+    end
+
+    return nearestPlayer
+end
+
+local function lockOnHead(targetPlayer)
+    if targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("Head") then
+        local head = targetPlayer.Character.Head
+        local camera = workspace.CurrentCamera
+
+        -- Update camera to look at the target's head
+        local function updateCamera()
+            camera.CFrame = CFrame.new(camera.CFrame.Position, head.Position)
+        end
+
+        -- If there is an existing connection, disconnect it
+        if currentConnection then
+            currentConnection:Disconnect()
+        end
+
+        -- Connect the update function to the RenderStepped event
+        currentConnection = runService.RenderStepped:Connect(updateCamera)
+
+        -- Disconnect the connection when the right mouse button is released
+        mouse.Button2Up:Connect(function()
+            currentConnection:Disconnect()
+            currentConnection = nil
+        end)
+    end
+end
+
+-- Right-click event
+mouse.Button2Down:Connect(function()
+    local targetPlayer = getNearestPlayer()
+    if targetPlayer then
+        lockOnHead(targetPlayer)
+    end
+end)
